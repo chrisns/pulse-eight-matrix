@@ -99,7 +99,7 @@ Remote commands: `up`, `down`, `left`, `right`, `select`, `home`, `menu`, `back`
 In **Configure**, enable the local cloud listeners. Defaults:
 
 - **TCP 18989**: the matrix's native cloud channel. Only explicitly requested read-only queries are sent.
-- **TCP 18080**: the matrix's monitoring upload. It always replies "no update", and never serves firmware.
+- **TCP 18080**: the matrix's monitoring upload. It always replies "no update", and never serves firmware. The reply also gives the matrix the time, which it has no other way to learn that I found. Without it, the uptime counter in firmware 3.10.5 and 3.10.6 wraps every 71m35s and the HDBaseT outputs can drop for a couple of seconds each time. If you block the matrix from the internet, redirect its update traffic here, then power-cycle it once.
 
 They never contact Pulse-Eight. Enabling them does not redirect anything: you point the matrix at Home Assistant yourself, either with its own cloud destination setting or with a router rule. If a router redirects the matrix's traffic on the same subnet, it usually needs source NAT as well, and then Home Assistant sees the router's address as the sender.
 
