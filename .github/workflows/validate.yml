@@ -37,3 +37,24 @@ jobs:
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: integration
+  release:
+    # Bump "version" in manifest.json to publish: a merge to main without a new version releases nothing.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [tests, ha-runtime-tests, hassfest, hacs]
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Release the manifest version if it is new
+        run: |
+          tag="v$(jq -er .version custom_components/pulse_eight/manifest.json)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi
