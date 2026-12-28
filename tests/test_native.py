@@ -408,6 +408,22 @@ class CloudTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hub.state.temperatures["0"]["value"], 50)
         self.assertNotIn("log", self.hub.state.health)
 
+    async def test_monitoring_answers_http10_with_http11_and_date(self):
+        # MatrixOS posts as HTTP/1.0 and discards replies not starting "HTTP/1.1 ".
+        site = next(iter(self.cloud.runner.sites))
+        port = site._server.sockets[0].getsockname()[1]
+        for serial, status in (("P8SN123", b"200"), ("WRONG", b"403")):
+            r, w = await asyncio.open_connection("127.0.0.1", port)
+            w.write(
+                f"POST /Update/?serial={serial} HTTP/1.0\r\nUser-Agent: MatrixOS\r\n"
+                "Content-Length: 14\r\n\r\n".encode() + b'{"Modules":[]}'
+            )
+            reply = await asyncio.wait_for(r.read(), 2)
+            self.assertTrue(reply.startswith(b"HTTP/1.1 " + status), reply)
+            self.assertIn(b"\r\nDate: ", reply)
+            w.close()
+            await w.wait_closed()
+
     async def post(self, body, serial="P8SN123"):
         site = next(iter(self.cloud.runner.sites))
         port = site._server.sockets[0].getsockname()[1]

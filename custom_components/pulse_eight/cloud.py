@@ -13,7 +13,7 @@ import logging
 import re
 import time
 
-from aiohttp import web
+from aiohttp import HttpVersion11, web
 
 from .client import MatrixError
 
@@ -104,6 +104,10 @@ class LocalCloud:
         return peer is not None and peer in known
 
     async def monitoring(self, request):
+        # The matrix posts as HTTP/1.0 but drops any reply whose status line is not
+        # HTTP/1.1. It then never retries, never learns the time from our Date
+        # header, and its uptime wraps every 71m35s, dropping the HDBaseT links.
+        request._version = HttpVersion11
         if not self.allowed(request.remote):
             return web.json_response({"Update": False}, status=403)
         if request.query.get("serial") != self.hub.serial:
